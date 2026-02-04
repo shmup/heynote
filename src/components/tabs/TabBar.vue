@@ -82,6 +82,10 @@
                 this.heynoteStore.openBufferSelector()
             },
 
+            openTodayJournal() {
+                this.heynoteStore.openTodayJournal()
+            },
+
             dragEnd(event) {
                 //console.log("drag end:", event)
                 this.heynoteStore.focusEditor()
@@ -124,9 +128,15 @@
                 </draggable>
             </div>
             <div class="button-container">
-                <button 
+                <button
                     @click="openBufferSelector"
                     class="add-tab"
+                    tabindex="-1"
+                ></button>
+                <button
+                    v-if="settings.journalEnabled"
+                    @click="openTodayJournal"
+                    class="journal-button"
                     tabindex="-1"
                 ></button>
             </div>
@@ -230,6 +240,27 @@
                 background-size: 14px
                 +dark-mode
                     background-image: url("@/assets/icons/plus-dark.svg")
+                &:hover
+                    transition: none
+                    background-color: #ccc
+                    +dark-mode
+                        background-color: #3a3a3a
+            .journal-button
+                app-region: none
+                width: 20px
+                height: 20px
+                border: none
+                background: none
+                border-radius: 3px
+                cursor: pointer
+                transition: background-color 250ms
+                background-image: url("@/assets/icons/calendar-light.svg")
+                background-repeat: no-repeat
+                background-position: center
+                background-size: 14px
+                margin-left: 4px
+                +dark-mode
+                    background-image: url("@/assets/icons/calendar-dark.svg")
                 &:hover
                     transition: none
                     background-color: #ccc
