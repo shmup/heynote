@@ -8,6 +8,7 @@
     import TabListItem from "./TabListItem.vue"
     import TabContent from "./TabContent.vue"
     import KeyboardBindings from './KeyboardBindings.vue'
+    import FolderSelector from './folder-selector/FolderSelector.vue'
 
     const defaultFontFamily = window.heynote.defaultFontFamily
     const defaultFontSize = window.heynote.defaultFontSize
@@ -25,6 +26,7 @@
             TabListItem,
             TabContent,
             KeyboardBindings,
+            FolderSelector,
         },
 
         data() {
@@ -54,6 +56,8 @@
                 tabSize: this.initialSettings.tabSize || 4,
                 autoUpdate: this.initialSettings.autoUpdate,
                 bufferPath: this.initialSettings.bufferPath,
+                journalEnabled: this.initialSettings.journalEnabled || false,
+                journalDirectory: this.initialSettings.journalDirectory || 'journal',
                 fontFamily: this.initialSettings.fontFamily || defaultFontFamily,
                 fontSize: this.initialSettings.fontSize || defaultFontSize,
                 cursorBlinkRate: this.initialSettings.cursorBlinkRate ?? 1000,
@@ -78,6 +82,8 @@
 
                 // tracks if the add key binding dialog is visible (so that we can set inert on the save button)
                 addKeyBindingDialogVisible: false,
+
+                directoryTree: null,
             }
         },
 
@@ -90,6 +96,43 @@
                 let localFonts = [... new Set((await window.queryLocalFonts()).map(f => f.family))].filter(f => f !== "Hack")
                 localFonts = [...new Set(localFonts)].map(f => [f, f])
                 this.systemFonts = [[defaultFontFamily, defaultFontFamily + " (default)"], ...localFonts]
+            }
+
+            // build directory tree for journal folder selector
+            if (!window.heynote.platform.isWebApp) {
+                const pathSep = window.heynote.buffer.pathSeparator
+                const directories = await window.heynote.buffer.getDirectoryList()
+                const rootNode = {
+                    name: "Heynote Root",
+                    path: "",
+                    children: [],
+                    open: true,
+                }
+                const getNodeFromList = (list, part) => list.find(node => node.name === part)
+
+                directories.forEach((path) => {
+                    const parts = path.split(pathSep)
+                    let currentLevel = rootNode
+                    let currentParts = []
+                    parts.forEach(part => {
+                        currentParts.push(part)
+                        let node = getNodeFromList(currentLevel.children, part)
+                        if (node) {
+                            currentLevel = node
+                        } else {
+                            const currentPath = currentParts.join(pathSep)
+                            node = {
+                                name: part,
+                                children: [],
+                                path: currentPath,
+                                open: this.journalDirectory.startsWith(currentPath),
+                            }
+                            currentLevel.children.push(node)
+                            currentLevel = node
+                        }
+                    })
+                })
+                this.directoryTree = rootNode
             }
         },
         beforeUnmount() {
@@ -134,6 +177,8 @@
                     indentType: this.indentType,
                     tabSize: this.tabSize,
                     bufferPath: this.bufferPath,
+                    journalEnabled: this.journalEnabled,
+                    journalDirectory: this.journalDirectory,
                     fontFamily: this.fontFamily === defaultFontFamily ? undefined : this.fontFamily,
                     fontSize: this.fontSize === defaultFontSize ? undefined : this.fontSize,
                     cursorBlinkRate: this.cursorBlinkRate,
@@ -265,9 +310,9 @@
                             <div class="entry buffer-location">
                                 <h2>Buffer Files Path</h2>
                                 <label class="keyboard-shortcut-label">
-                                    <input 
-                                        type="checkbox" 
-                                        v-model="customBufferLocation" 
+                                    <input
+                                        type="checkbox"
+                                        v-model="customBufferLocation"
                                         @change="onCustomBufferLocationChange"
                                     />
                                     Use custom location for the buffer files
@@ -278,6 +323,30 @@
                                         @click="selectBufferLocation"
                                     >Select Directory</button>
                                     <span class="path" v-show="customBufferLocation && bufferPath">{{ bufferPath }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row" v-if="!isWebApp">
+                            <div class="entry journal">
+                                <h2>Journal</h2>
+                                <label>
+                                    <input
+                                        type="checkbox"
+                                        v-model="journalEnabled"
+                                        @change="updateSettings"
+                                    />
+                                    Enable journal
+                                </label>
+                                <div v-if="journalEnabled" class="journal-folder">
+                                    <label for="journal-folder">Journal folder</label>
+                                    <FolderSelector
+                                        v-if="directoryTree"
+                                        :directoryTree="directoryTree"
+                                        :selectedPath="journalDirectory"
+                                        id="journal-folder"
+                                        v-model="journalDirectory"
+                                        @change="updateSettings"
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -618,7 +687,7 @@
                             .font-size
                                 width: 120px
                         
-                        .buffer-location 
+                        .buffer-location
                             width: 100%
                             .file-path
                                 display: flex
@@ -639,6 +708,16 @@
                                     +dark-mode
                                         background: #222
                                         color: #aaa
+
+                        .journal
+                            width: 100%
+                            .journal-folder
+                                margin-top: 14px
+                                label
+                                    display: block
+                                    margin-bottom: 6px
+                                    font-size: 12px
+                                    font-weight: 600
             .bottom-bar
                 box-sizing: border-box
                 height: var(--bottom-bar-height)
