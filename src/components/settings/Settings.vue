@@ -8,7 +8,7 @@
     import TabListItem from "./TabListItem.vue"
     import TabContent from "./TabContent.vue"
     import KeyboardBindings from './KeyboardBindings.vue'
-    import FolderSelector from './folder-selector/FolderSelector.vue'
+    import FolderSelector from '../folder-selector/FolderSelector.vue'
 
     const defaultFontFamily = window.heynote.defaultFontFamily
     const defaultFontSize = window.heynote.defaultFontSize
