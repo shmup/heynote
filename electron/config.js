@@ -64,6 +64,8 @@ const schema = {
             "spellcheckEnabled": {type: "boolean", default:false},
             "showWhitespace": {type:"boolean", default:false},
             "cursorBlinkRate": {type: "integer", default: 1000},
+            "journalEnabled": {type: "boolean", default: false},
+            "journalDirectory": {type: "string", default: "journal"},
             "drawSettings": {
                 type: "object",
                 properties: {
@@ -147,6 +149,8 @@ const defaults = {
         spellcheckEnabled: false,
         showWhitespace: false,
         cursorBlinkRate: 1000,
+        journalEnabled: false,
+        journalDirectory: "journal",
     },
     theme: "system",
 }
