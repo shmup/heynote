@@ -3,9 +3,10 @@ import { defineStore } from "pinia"
 import { NoteFormat } from "../common/note-format"
 import { toSafeBrowserLocale } from "../util/locale.js"
 import { useEditorCacheStore } from "./editor-cache"
-import { 
-    SCRATCH_FILE_NAME, WINDOW_FULLSCREEN_STATE, WINDOW_FOCUS_STATE, 
-    SAVE_TABS_STATE, LOAD_TABS_STATE, CONTEXT_MENU_CLOSED 
+import { useSettingsStore } from "./settings-store"
+import {
+    SCRATCH_FILE_NAME, WINDOW_FULLSCREEN_STATE, WINDOW_FOCUS_STATE,
+    SAVE_TABS_STATE, LOAD_TABS_STATE, CONTEXT_MENU_CLOSED
 } from "../common/constants"
 
 
@@ -69,6 +70,21 @@ export const useHeynoteStore = defineStore("heynote", {
             // add to tabs if it's not already open
             if (!this.openTabs.includes(path)) {
                 this.openTabs.push(path)
+            }
+        },
+
+        async openTodayJournal() {
+            const settingsStore = useSettingsStore()
+            const today = new Date()
+            const dateName = today.toISOString().slice(0, 10)
+            const journalDir = settingsStore.settings.journalDirectory || 'journal'
+            const pathSeparator = window.heynote.buffer.pathSeparator
+            const path = journalDir + pathSeparator + dateName
+
+            if (this.buffers[path]) {
+                this.openBuffer(path)
+            } else {
+                await this.createNewBuffer(path, dateName)
             }
         },
 
